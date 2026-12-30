@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Support Ticket & SLA System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-brand">
+        <span class="brand-mark">ST</span>
+        <h2 style="margin:0;">Support Ticket &amp; SLA</h2>
+      </div>
+      <p class="login-subtitle">Enterprise issue tracking, automated SLAs &amp; audit logging.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-mode="signup">Sign Up</button>
+      </div>
+
+      <div id="login-error" class="error-banner hidden"></div>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required placeholder="anshumantb7@gmail.com" autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter password" autocomplete="current-password" />
+        </div>
+        <button id="login-submit" type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">Sign In</button>
+      </form>
+
+      <form id="signup-form" class="hidden">
+        <div class="form-group">
+          <label for="signup-name">Full Name</label>
+          <input id="signup-name" type="text" required maxlength="120" placeholder="Your full name" />
+        </div>
+        <div class="form-group">
+          <label for="signup-email">Email</label>
+          <input id="signup-email" type="email" required placeholder="you@company.com" autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Password (min 8 characters)</label>
+          <input id="signup-password" type="password" required minlength="8" placeholder="Create password" autocomplete="new-password" />
+        </div>
+        <p class="muted" style="margin:0 0 10px;">New sign-ups start with the <strong>Employee</strong> role.</p>
+        <button id="signup-submit" type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">Create Account</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="demo-title">Quick-fill role accounts</div>
+        <div class="demo-chips">
+          <button type="button" class="demo-chip" data-email="anshumantb7@gmail.com" data-pass="123456789">Admin</button>
+          <button type="button" class="demo-chip" data-email="agent@company.com" data-pass="Password123!">Support Agent</button>
+          <button type="button" class="demo-chip" data-email="employee@company.com" data-pass="Password123!">Employee</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED APP -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="nav-brand">
+          <span class="brand-mark">ST</span>
+          <span>Ticket &amp; SLA</span>
+        </div>
+        <nav class="nav-tabs">
+          <button type="button" class="nav-tab active" data-tab="dashboard">Dashboard</button>
+          <button type="button" class="nav-tab" data-tab="tickets">Tickets</button>
+          <button type="button" class="nav-tab hidden" id="nav-tab-users" data-tab="users">Users</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <a href="/docs" target="_blank" class="nav-link-docs">API Docs</a>
+        <div class="notif-wrapper">
+          <button type="button" id="notif-toggle" class="notif-btn" title="Notifications">
+            &#128276;
+            <span id="notif-badge" class="notif-count hidden">0</span>
+          </button>
+          <div id="notif-dropdown" class="notif-dropdown hidden">
+            <div class="notif-header">
+              <span>Notifications</span>
+              <button type="button" id="notif-read-all" class="btn-link">Mark all read</button>
+            </div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <div class="user-pill">
+          <span id="topbar-user-name"></span>
+          <span id="topbar-user-role" class="badge badge-role"></span>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- DASHBOARD TAB -->
+      <section id="tab-dashboard">
+        <div class="page-header">
+          <div>
+            <h1>Dashboard</h1>
+            <div id="dashboard-subtitle" class="muted"></div>
+          </div>
+          <button type="button" id="refresh-dashboard-btn" class="btn btn-sm">Refresh</button>
+        </div>
+
+        <div id="kpi-grid" class="kpi-grid"></div>
+
+        <div class="split-grid">
+          <div class="card">
+            <h3 style="margin:0 0 12px;">Tickets by Status</h3>
+            <div id="status-bars"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 12px;">Tickets by Priority</h3>
+            <div id="priority-bars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 12px;">Overdue SLA Alerts</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket #</th>
+                  <th>Title</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>SLA</th>
+                  <th>Overdue By</th>
+                </tr>
+              </thead>
+              <tbody id="overdue-alerts-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TICKETS TAB -->
+      <section id="tab-tickets" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>Tickets</h1>
+            <div class="muted">Scoped strictly by your role permissions on the backend API.</div>
+          </div>
+          <button type="button" id="open-create-ticket-btn" class="btn btn-primary hidden">+ New Ticket</button>
+        </div>
+
+        <div class="card">
+          <form id="ticket-filter-form" class="filter-bar">
+            <div>
+              <label for="filter-search">Search</label>
+              <input id="filter-search" type="text" placeholder="TCK-1001 or title keyword..." />
+            </div>
+            <div>
+              <label for="filter-status">Status</label>
+              <select id="filter-status">
+                <option value="">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="Assigned">Assigned</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+                <option value="Reopened">Reopened</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-priority">Priority</label>
+              <select id="filter-priority">
+                <option value="">All Priorities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-category">Category</label>
+              <select id="filter-category">
+                <option value="">All Categories</option>
+                <option value="Hardware">Hardware</option>
+                <option value="Software">Software</option>
+                <option value="Network">Network</option>
+                <option value="Account Access">Account Access</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <label class="checkbox-inline hidden" id="filter-unassigned-wrap">
+              <input id="filter-unassigned" type="checkbox" /> Unassigned only
+            </label>
+            <button type="submit" class="btn btn-primary">Filter</button>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ticket #</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>SLA</th>
+                  <th>Assignee</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS TAB (ADMIN ONLY) -->
+      <section id="tab-users" class="hidden">
+        <div class="page-header">
+          <div>
+            <h1>User Management</h1>
+            <div class="muted">Create users, change roles, or soft-deactivate accounts.</div>
+          </div>
+          <button type="button" id="open-create-user-btn" class="btn btn-primary">+ New User</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CREATE TICKET MODAL -->
+  <div id="create-ticket-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Submit Support Ticket</h2>
+        <button type="button" class="close-btn" data-close-modal="create-ticket-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-ticket-form">
+          <div class="form-group">
+            <label for="ticket-title">Title</label>
+            <input id="ticket-title" type="text" required minlength="3" maxlength="200" placeholder="Short summary of the issue" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ticket-category">Category</label>
+              <select id="ticket-category" required>
+                <option value="Hardware">Hardware</option>
+                <option value="Software">Software</option>
+                <option value="Network">Network</option>
+                <option value="Account Access">Account Access</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="ticket-priority">Priority (Sets SLA)</label>
+              <select id="ticket-priority" required>
+                <option value="Low">Low (72h)</option>
+                <option value="Medium" selected>Medium (48h)</option>
+                <option value="High">High (24h)</option>
+                <option value="Critical">Critical (4h)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ticket-description">Description</label>
+            <textarea id="ticket-description" rows="4" required minlength="5" maxlength="5000" placeholder="Describe the issue and steps to reproduce..."></textarea>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" data-close-modal="create-ticket-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create Ticket</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE USER MODAL -->
+  <div id="create-user-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Create User Account</h2>
+        <button type="button" class="close-btn" data-close-modal="create-user-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="create-user-form">
+          <div class="form-group">
+            <label for="new-user-name">Full Name</label>
+            <input id="new-user-name" type="text" required maxlength="120" />
+          </div>
+          <div class="form-group">
+            <label for="new-user-email">Email</label>
+            <input id="new-user-email" type="email" required />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="new-user-password">Password (min 8 chars)</label>
+              <input id="new-user-password" type="password" required minlength="8" />
+            </div>
+            <div class="form-group">
+              <label for="new-user-role">Role</label>
+              <select id="new-user-role" required>
+                <option value="Employee">Employee</option>
+                <option value="Support Agent">Support Agent</option>
+                <option value="Administrator">Administrator</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn" data-close-modal="create-user-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- TICKET DETAIL MODAL -->
+  <div id="ticket-detail-modal" class="modal-backdrop hidden">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <div id="detail-eyebrow" class="muted"></div>
+          <h2 id="detail-title">Ticket Detail</h2>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="ticket-detail-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="ticket-detail-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
